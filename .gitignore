@@ -38,5 +38,7 @@
 /.idea/
 *.iml
 
+.DS_Store
+
 # Test development docs
 eventhive_documentation.md

@@ -389,6 +389,7 @@ DEPENDENCIES
   bootsnap
   brakeman
   capybara
+  connection_pool (~> 2.4)
   debug
   dotenv-rails
   error_highlight (>= 0.4.0)

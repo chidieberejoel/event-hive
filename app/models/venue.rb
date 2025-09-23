@@ -49,8 +49,30 @@ class Venue < ApplicationRecord
   end
 
   def geocode_address
-    # Will be implemented when GeocodingService is created
+    result = GeocodingService.geocode(full_address)
+    return unless result
+
+    self.coordinates = "POINT(#{result[:lng]} #{result[:lat]})"
+
+    if city.blank? && result[:formatted_address].present?
+      parse_address_components(result[:formatted_address])
+    end
+  rescue StandardError => e
+    Rails.logger.error("Geocoding failed for venue #{id}: #{e.message}")
+    # Don't block save if geocoding fails
     true
+  end
+
+  def parse_address_components(formatted_address)
+    parts = formatted_address.split(',').map(&:strip)
+
+    if parts.length >= 3
+      self.city ||= parts[-3]
+      state_zip = parts[-2]&.split(' ')
+      self.state ||= state_zip&.first
+      self.postal_code ||= state_zip&.last
+      self.country ||= parts[-1]
+    end
   end
 
   def generate_slug

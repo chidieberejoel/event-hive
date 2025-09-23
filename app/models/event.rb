@@ -27,7 +27,7 @@ class Event < ApplicationRecord
         ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography,
         ?
       )",
-      lng, lat, radius_km * 1000 # Convert radius to meters
+      lng, lat, radius_km * 1000
     )
   }
 
@@ -82,11 +82,17 @@ class Event < ApplicationRecord
     start_time > Time.current
   end
 
+  def past?
+    start_time < Time.current
+  end
+
   def formatted_date_range
     if start_time.to_date == end_time&.to_date
       "#{start_time.strftime('%B %d, %Y')} at #{start_time.strftime('%I:%M %p')}"
+    elsif end_time
+      "#{start_time.strftime('%B %d')} - #{end_time.strftime('%B %d, %Y')}"
     else
-      "#{start_time.strftime('%B %d')} - #{end_time&.strftime('%B %d, %Y')}"
+      start_time.strftime("%B %d, %Y at %I:%M %p")
     end
   end
 
@@ -94,9 +100,8 @@ class Event < ApplicationRecord
     Rails.cache.fetch("events/trending", expires_in: 1.hour) do
       published
         .upcoming
-        .left_joins(:event_interactions)
-        .group("events.id")
-        .order("COUNT(event_interactions.id) DESC")
+        .where("interaction_count > 0")
+        .order(interaction_count: :desc, start_time: :asc)
         .limit(limit)
         .to_a
     end
@@ -109,8 +114,14 @@ class Event < ApplicationRecord
   end
 
   def geocode_address
-    # Will be implemented when GeocodingService is created
-    # For now, skip geocoding
+    result = GeocodingService.geocode(address)
+    return unless result
+
+    self.coordinates = "POINT(#{result[:lng]} #{result[:lat]})"
+    self.address = result[:formatted_address] if result[:formatted_address].present?
+  rescue StandardError => e
+    Rails.logger.error("Geocoding failed for event #{id}: #{e.message}")
+    # Don't block save if geocoding fails
     true
   end
 
@@ -131,21 +142,26 @@ class Event < ApplicationRecord
 
   def should_enrich?
     return false unless persisted?
+    return false unless ENV.fetch("ENABLE_AI_ENRICHMENT", "true") == "true"
 
     (saved_change_to_description? || saved_change_to_title?) &&
       (ai_enriched_at.nil? || ai_enriched_at < 7.days.ago)
   end
 
   def enqueue_ai_enrichment
-    # Will be enqueued when AiEnrichmentJob is created
-    # AiEnrichmentJob.perform_later(id)
-    true
+    AiEnrichmentJob.perform_later(id)
+  rescue StandardError => e
+    Rails.logger.error("Failed to enqueue AI enrichment for event #{id}: #{e.message}")
+  end
+
+  def clear_caches
+    Rails.cache.delete("events/trending")
+    Rails.cache.delete("event/#{id}")
   end
 
   def coordinates_within_bounds
     return unless coordinates
 
-    # PostGIS stores as WKT format, extract lat/lng
     if coordinates.is_a?(String) && coordinates.include?("POINT")
       lng, lat = coordinates.scan(/[-\d.]+/).map(&:to_f)
 
@@ -161,10 +177,5 @@ class Event < ApplicationRecord
     if end_time < start_time
       errors.add(:end_time, "must be after start time")
     end
-  end
-
-  def clear_caches
-    Rails.cache.delete("events/trending")
-    Rails.cache.delete_matched("events/search/*")
   end
 end
