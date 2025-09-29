@@ -9,8 +9,6 @@ REDIS_POOL = ConnectionPool.new(size: 10, timeout: 5) do
     url: redis_url,
     timeout: 5,
     reconnect_attempts: 3,
-    reconnect_delay: 0.5,
-    reconnect_delay_max: 5.0
   )
 end
 

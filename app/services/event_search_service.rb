@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class EventSearchService
   DEFAULT_RADIUS_KM = 25
   MAX_RADIUS_KM = 100
@@ -7,7 +9,13 @@ class EventSearchService
   attr_reader :params, :errors
 
   def initialize(params = {})
-    @params = params.with_indifferent_access
+    safe_params = params.presence || {}
+    @params = if safe_params.respond_to?(:with_indifferent_access)
+      safe_params.with_indifferent_access
+    else
+      safe_params.to_h.with_indifferent_access rescue {}
+    end
+
     @errors = []
     @base_query = Event.includes(:venue).published
   end

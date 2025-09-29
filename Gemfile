@@ -44,6 +44,8 @@ gem "bootsnap", require: false
 # Background job processing
 gem "sidekiq", "~> 7.0"
 
+gem "clockwork", "~> 3.0"
+
 # JSON API serialization
 gem "jsonapi-serializer"
 

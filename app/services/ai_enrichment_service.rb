@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class AiEnrichmentService
   MAX_DESCRIPTION_LENGTH = 4000
   CACHE_DURATION = 7.days

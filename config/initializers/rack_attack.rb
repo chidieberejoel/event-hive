@@ -53,4 +53,4 @@ Rack::Attack.cache.store = ActiveSupport::Cache::RedisCacheStore.new(
   namespace: "rack_attack"
 )
 
-Rails.logger.info("✅ Rack::Attack rate limiting configured")
+Rails.logger.info("Rack::Attack rate limiting configured")

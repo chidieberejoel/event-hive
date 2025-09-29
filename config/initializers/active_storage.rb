@@ -28,7 +28,7 @@ Rails.application.config.after_initialize do
     text/cache-manifest
   ]
 
-  Rails.logger.info("✅ Active Storage configured for #{Rails.env}")
+  Rails.logger.info("Active Storage configured for #{Rails.env}")
 end
 
 # Configure image variants for different sizes

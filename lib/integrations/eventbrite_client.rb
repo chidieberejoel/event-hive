@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Integrations
   class EventbriteClient
     BASE_URL = "https://www.eventbriteapi.com/v3"

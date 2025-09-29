@@ -3,10 +3,6 @@ require "openai"
 OpenAI.configure do |config|
   config.access_token = ENV.fetch("OPENAI_API_KEY", nil)
   config.request_timeout = 120
-
-  if Rails.env.development? || Rails.env.test?
-    config.log_errors = true
-  end
 end
 
 if ENV["OPENAI_API_KEY"].present?

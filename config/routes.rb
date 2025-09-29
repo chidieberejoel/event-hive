@@ -11,4 +11,31 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+
+  # Root path
+  root "events#index"
+
+  # Events
+  resources :events, only: [ :index, :show ]
+
+  # Venues
+  resources :venues, only: [ :index, :show ]
+
+  namespace :api do
+    namespace :v1 do
+      # Events
+      resources :events, only: [ :index, :show ] do
+        collection do
+          get :trending
+          get :nearby
+        end
+      end
+
+      # Venues
+      resources :venues, only: [ :index, :show ]
+
+      # Health check for API
+      get :health, to: "health#show"
+    end
+  end
 end
