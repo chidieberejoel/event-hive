@@ -2,86 +2,118 @@ class EventsController < ApplicationController
   before_action :set_event, only: [:show]
 
   # GET /events
-  # GET /events?lat=40.7128&lng=-74.0060&radius=10&category=music
   def index
-    @search_service = EventSearchService.new(search_params)
+    @events = Event.published
 
-    if @search_service.valid?
-      @events = @search_service.search
-      @total_count = @events.count
-    else
-      @events = Event.none
-      @errors = @search_service.errors
-      flash.now[:alert] = @errors.join(", ")
+    if params[:query].present?
+      @events = @events.where(
+        "title ILIKE ? OR description ILIKE ?",
+        "%#{params[:query]}%",
+        "%#{params[:query]}%"
+      )
     end
 
-    @page = (params[:page] || 1).to_i
-    @per_page = (params[:limit] || 20).to_i
+    if params[:category].present?
+      @events = @events.where(category: params[:category])
+    end
+
+    if params[:time_period].present?
+      @events = apply_time_filter(@events, params[:time_period])
+    end
+
+    if params[:lat].present? && params[:lng].present?
+      lat = params[:lat].to_f
+      lng = params[:lng].to_f
+      radius = params[:radius]&.to_i || 25
+
+      @events = @events.within_radius(lat, lng, radius)
+    end
+
+    @events = apply_sorting(@events, params[:sort_by])
+
+    @total_count = @events.count
+    @events = @events.page(params[:page]).per(24)
 
     respond_to do |format|
       format.html
-      format.json { render json: EventSerializer.new(@events, serializer_params).serializable_hash }
+      format.json { render json: @events }
     end
   end
 
-  # GET /events/:id
-  # GET /events/summer-music-festival-2025
+  # GET /events/:slug
   def show
-    Rails.logger.info("Event viewed: #{@event.title} (ID: #{@event.id})")
+    @similar_events = Event.published
+                           .where(category: @event.category)
+                           .where.not(id: @event.id)
+                           .limit(4)
 
-    @nearby_events = find_nearby_events if @event.coordinates.present?
-    @similar_events = find_similar_events
+    if @event.coordinates.present?
+      @nearby_events = Event.published
+                            .nearest_to(@event.coordinates.y, @event.coordinates.x, 10)
+                            .where.not(id: @event.id)
+                            .limit(5)
+    else
+      @nearby_events = []
+    end
 
     respond_to do |format|
       format.html
-      format.json { render json: EventSerializer.new(@event, serializer_params).serializable_hash }
+      format.json { render json: @event }
     end
   end
 
   private
 
   def set_event
-    @event = Event.published.find_by!(slug: params[:id]) || Event.published.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    render file: "#{Rails.root}/public/404.html", status: :not_found, layout: false
+    @event = Event.published.find_by(slug: params[:id]) ||
+             Event.published.find_by(id: params[:id])
+
+    unless @event
+      redirect_to events_path, alert: "Event not found"
+    end
   end
 
-  def search_params
-    params.permit(
-      :lat, :lng, :radius,
-      :category, :query, :q,
-      :start_date, :end_date, :time_period,
-      :sort_by, :page, :limit,
-      tags: []
-    )
+  def apply_time_filter(scope, period)
+    case period
+    when "today"
+      scope.where("start_time >= ? AND start_time < ?",
+                  Time.current.beginning_of_day,
+                  Time.current.end_of_day)
+    when "tomorrow"
+      scope.where("start_time >= ? AND start_time < ?",
+                  1.day.from_now.beginning_of_day,
+                  1.day.from_now.end_of_day)
+    when "this_week"
+      scope.where("start_time >= ? AND start_time < ?",
+                  Time.current.beginning_of_week,
+                  Time.current.end_of_week)
+    when "this_weekend"
+      scope.where("start_time >= ? AND start_time < ?",
+                  Time.current.end_of_week.beginning_of_day - 2.days,
+                  Time.current.end_of_week)
+    when "next_week"
+      scope.where("start_time >= ? AND start_time < ?",
+                  1.week.from_now.beginning_of_week,
+                  1.week.from_now.end_of_week)
+    when "this_month"
+      scope.where("start_time >= ? AND start_time < ?",
+                  Time.current.beginning_of_month,
+                  Time.current.end_of_month)
+    else
+      scope
+    end
   end
 
-  def serializer_params
-    {
-      params: {
-        include_venue: params[:include_venue].present?,
-        include_distance: search_params[:lat].present? && search_params[:lng].present?
-      }
-    }
-  end
-
-  def find_nearby_events
-    return [] unless @event.coordinates
-
-    lng, lat = @event.coordinates.to_s.scan(/[-\d.]+/).map(&:to_f)
-
-    Event.published
-         .upcoming
-         .where.not(id: @event.id)
-         .within_radius(lat, lng, 10)
-         .limit(5)
-  end
-
-  def find_similar_events
-    Event.published
-         .upcoming
-         .where(category: @event.category)
-         .where.not(id: @event.id)
-         .limit(5)
+  def apply_sorting(scope, sort_by)
+    case sort_by
+    when "date"
+      scope.order(start_time: :asc)
+    when "distance"
+      scope
+    when "popularity"
+      scope.order(created_at: :desc)
+    else
+      scope.order(start_time: :asc)
+    end
   end
 end

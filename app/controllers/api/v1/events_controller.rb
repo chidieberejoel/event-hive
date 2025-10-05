@@ -32,13 +32,33 @@ module Api
 
       # GET /api/v1/events/trending
       def trending
-        limit = (params[:limit] || 20).to_i.clamp(1, 100)
-        @events = Event.trending(limit: limit)
+        timeframe = params[:timeframe] || "week"
+        limit = [params[:limit]&.to_i || 20, 50].min
+
+        cutoff_date = case timeframe
+                      when "day" then 1.day.ago
+                      when "week" then 1.week.ago
+                      when "month" then 1.month.ago
+                      else 1.week.ago
+                      end
+
+        @events = Event.published
+                       .upcoming
+                       .left_joins(:event_interactions)
+                       .where("event_interactions.created_at > ? OR event_interactions.created_at IS NULL", cutoff_date)
+                       .group("events.id")
+                       .select("events.*, COUNT(event_interactions.id) as interaction_count")
+                       .order("interaction_count DESC, events.start_time ASC")
+                       .limit(limit)
 
         render json: EventSerializer.new(
           @events,
           params: serializer_params,
-          meta: { count: @events.count }
+          meta: {
+            count: @events.count,
+            timeframe: timeframe,
+            updated_at: Time.current.iso8601
+          }
         ).serializable_hash, status: :ok
       end
 
@@ -56,8 +76,9 @@ module Api
         end
 
         @events = Event.published
-                      .upcoming
-                      .nearest_to(lat, lng, limit)
+                       .upcoming
+                       .within_radius(lat, lng, radius)
+                       .nearest_to(lat, lng, limit)
 
         render json: EventSerializer.new(
           @events,

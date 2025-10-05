@@ -1,0 +1,10 @@
+<% if page.current? %>
+  <span class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg">
+    <%= page %>
+  </span>
+<% else %>
+  <%= link_to page, url, 
+      class: "px-4 py-2 bg-white text-gray-700 font-semibold rounded-lg hover:bg-gray-100 border border-gray-300 transition",
+      rel: page.rel,
+      remote: remote %>
+<% end %>

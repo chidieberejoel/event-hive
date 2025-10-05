@@ -1,0 +1,257 @@
+<% content_for :title, @event.title %>
+<% content_for :meta_description, truncate(@event.description || @event.ai_summary, length: 160) %>
+
+<div class="event-show-container bg-gray-50 min-h-screen">
+  <div class="container mx-auto px-4 py-8">
+    <!-- Back Button -->
+    <div class="mb-6">
+      <%= link_to events_path, class: "inline-flex items-center text-gray-600 hover:text-gray-900 transition" do %>
+        <i class="fas fa-arrow-left mr-2"></i>
+        Back to Events
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Main Content -->
+      <div class="lg:col-span-2">
+        <!-- Event Header -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+          <!-- Hero Image -->
+          <div class="relative h-96 bg-gray-200">
+            <% if @event.image.attached? %>
+              <%= image_tag @event.image,
+                            alt: @event.title,
+                            class: "w-full h-full object-cover" %>
+            <% else %>
+              <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-500">
+                <span class="text-9xl text-white opacity-50">
+                  <%= event_category_icon(@event.category) %>
+                </span>
+              </div>
+            <% end %>
+
+            <!-- Category Badge -->
+            <div class="absolute top-4 left-4">
+              <span class="px-4 py-2 text-sm font-semibold text-white rounded-full <%= category_badge_class(@event.category) %>">
+                <%= @event.category&.titleize || 'General' %>
+              </span>
+            </div>
+          </div>
+
+          <!-- Event Info -->
+          <div class="p-8">
+            <h1 class="text-4xl font-bold mb-4"><%= @event.title %></h1>
+
+            <!-- Meta Info -->
+            <div class="flex flex-wrap gap-4 mb-6 text-gray-600">
+              <!-- Date -->
+              <div class="flex items-center">
+                <i class="far fa-calendar text-blue-600 mr-2"></i>
+                <span><%= @event.formatted_date_range %></span>
+              </div>
+
+              <!-- Location -->
+              <% if @event.location_name.present? %>
+                <div class="flex items-center">
+                  <i class="fas fa-map-marker-alt text-blue-600 mr-2"></i>
+                  <span><%= @event.location_name %></span>
+                </div>
+              <% end %>
+
+              <!-- Price -->
+              <div class="flex items-center">
+                <i class="fas fa-ticket-alt text-blue-600 mr-2"></i>
+                <span class="font-semibold">
+                  <%= @event.price_range.present? ? @event.price_range : 'Free' %>
+                </span>
+              </div>
+
+              <!-- Virtual Badge -->
+              <% if @event.is_virtual? %>
+                <div class="flex items-center">
+                  <i class="fas fa-video text-blue-600 mr-2"></i>
+                  <span class="font-semibold text-blue-600">Virtual Event</span>
+                </div>
+              <% end %>
+            </div>
+
+            <!-- Description -->
+            <div class="prose max-w-none mb-6">
+              <h2 class="text-2xl font-bold mb-4">About This Event</h2>
+              <%= simple_format(@event.description) %>
+            </div>
+
+            <!-- AI Summary -->
+            <% if @event.ai_summary.present? && @event.ai_summary != @event.description %>
+              <div class="bg-blue-50 border-l-4 border-blue-600 p-4 mb-6">
+                <h3 class="text-lg font-semibold mb-2">
+                  <i class="fas fa-sparkles text-blue-600 mr-2"></i>
+                  AI Summary
+                </h3>
+                <p class="text-gray-700"><%= @event.ai_summary %></p>
+              </div>
+            <% end %>
+
+            <!-- Tags -->
+            <% if @event.ai_generated_tags.present? && @event.ai_generated_tags.any? %>
+              <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-3">Tags</h3>
+                <div class="flex flex-wrap gap-2">
+                  <% @event.ai_generated_tags.each do |tag| %>
+                    <%= link_to events_path(tags: [tag]), class: "px-3 py-1 bg-gray-100 text-gray-700 rounded-full hover:bg-gray-200 transition" do %>
+                      #<%= tag %>
+                    <% end %>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+            <!-- Venue Info -->
+            <% if @event.venue.present? %>
+              <div class="border-t pt-6">
+                <h3 class="text-lg font-semibold mb-3">Venue</h3>
+                <div class="flex items-start">
+                  <i class="fas fa-building text-gray-400 mr-3 mt-1"></i>
+                  <div>
+                    <p class="font-semibold"><%= @event.venue.name %></p>
+                    <p class="text-gray-600"><%= @event.venue.full_address %></p>
+                    <% if @event.venue.website.present? %>
+                      <%= link_to @event.venue.website,
+                                  target: "_blank",
+                                  class: "text-blue-600 hover:text-blue-800 text-sm" do %>
+                        Visit Website <i class="fas fa-external-link-alt ml-1"></i>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <!-- Similar Events -->
+        <% if @similar_events.present? %>
+          <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-4">Similar Events</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <%= render partial: "events/event_card", collection: @similar_events, as: :event %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="lg:col-span-1">
+        <!-- Action Card -->
+        <div class="bg-white rounded-lg shadow-md p-6 sticky top-4">
+          <h3 class="text-xl font-bold mb-4">Event Actions</h3>
+
+          <!-- Get Tickets -->
+          <% if @event.ticket_url.present? %>
+            <%= link_to @event.ticket_url,
+                        target: "_blank",
+                        class: "block w-full px-6 py-3 bg-blue-600 text-white text-center font-semibold rounded-lg hover:bg-blue-700 transition mb-3" do %>
+              <i class="fas fa-ticket-alt mr-2"></i>
+              Get Tickets
+            <% end %>
+          <% end %>
+
+          <!-- External Link -->
+          <% if @event.external_url.present? %>
+            <%= link_to @event.external_url,
+                        target: "_blank",
+                        class: "block w-full px-6 py-3 bg-gray-100 text-gray-800 text-center font-semibold rounded-lg hover:bg-gray-200 transition mb-3" do %>
+              <i class="fas fa-external-link-alt mr-2"></i>
+              View on <%= @event.source&.titleize %>
+            <% end %>
+          <% end %>
+
+          <!-- Share -->
+          <button data-controller="event-card"
+                  data-event-card-event-id-value="<%= @event.id %>"
+                  data-action="click->event-card#share"
+                  class="w-full px-6 py-3 bg-gray-100 text-gray-800 font-semibold rounded-lg hover:bg-gray-200 transition mb-3">
+            <i class="fas fa-share-alt mr-2"></i>
+            Share Event
+          </button>
+
+          <!-- Add to Calendar (Future) -->
+          <button class="w-full px-6 py-3 bg-gray-100 text-gray-800 font-semibold rounded-lg hover:bg-gray-200 transition">
+            <i class="far fa-calendar-plus mr-2"></i>
+            Add to Calendar
+          </button>
+
+          <!-- Event Stats -->
+          <div class="mt-6 pt-6 border-t">
+            <h4 class="font-semibold mb-3">Event Details</h4>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Source:</span>
+                <span class="font-semibold"><%= @event.source&.titleize || 'EventHive' %></span>
+              </div>
+              <% if @event.capacity.present? %>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Capacity:</span>
+                  <span class="font-semibold"><%= number_with_delimiter(@event.capacity) %></span>
+                </div>
+              <% end %>
+              <div class="flex justify-between">
+                <span class="text-gray-600">Status:</span>
+                <span class="font-semibold <%= @event.status == 'published' ? 'text-green-600' : 'text-gray-600' %>">
+                  <%= @event.status&.titleize %>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <% if @event.coordinates.present? %>
+          <div class="bg-white rounded-lg shadow-md overflow-hidden mt-6">
+            <div data-controller="map"
+                 data-map-events-value="<%= [@event].to_json(only: [:id, :title, :slug], methods: [:coordinates, :formatted_date_range]) %>"
+                 data-map-center-lat-value="<%= @event.coordinates.y %>"
+                 data-map-center-lng-value="<%= @event.coordinates.x %>"
+                 data-map-zoom-value="15"
+                 data-map-api-key-value="<%= ENV['GOOGLE_MAPS_API_KEY'] %>">
+              <div data-map-target="container" class="w-full h-64"></div>
+            </div>
+            <div class="p-4 text-center">
+              <%= link_to "https://www.google.com/maps/dir/?api=1&destination=#{@event.coordinates.y},#{@event.coordinates.x}",
+                          target: "_blank",
+                          class: "text-blue-600 hover:text-blue-800 font-semibold" do %>
+                <i class="fas fa-directions mr-2"></i>
+                Get Directions
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- Nearby Events -->
+        <% if @nearby_events.present? %>
+          <div class="bg-white rounded-lg shadow-md p-6 mt-6">
+            <h3 class="text-lg font-bold mb-4">Nearby Events</h3>
+            <div class="space-y-4">
+              <% @nearby_events.each do |nearby_event| %>
+                <div class="flex gap-3 pb-4 border-b last:border-b-0">
+                  <div class="w-16 h-16 flex-shrink-0 bg-gray-200 rounded overflow-hidden">
+                    <% if nearby_event.image.attached? %>
+                      <%= image_tag nearby_event.image, class: "w-full h-full object-cover" %>
+                    <% end %>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <%= link_to nearby_event.title, event_path(nearby_event),
+                                class: "font-semibold text-sm hover:text-blue-600 line-clamp-2" %>
+                    <p class="text-xs text-gray-600 mt-1">
+                      <%= nearby_event.formatted_date_range %>
+                    </p>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,124 @@
+<div class="event-card bg-white rounded-lg shadow-md overflow-hidden transition-all duration-300"
+     data-controller="event-card"
+     data-event-card-event-id-value="<%= event.id %>"
+     data-event-card-favorited-value="false"
+     data-event-title="<%= event.title %>"
+     data-event-slug="<%= event.slug %>"
+     data-event-description="<%= truncate(event.description, length: 150) %>">
+
+  <!-- Event Image -->
+  <div class="relative h-48 bg-gray-200 overflow-hidden">
+    <% if event.image.attached? %>
+      <%= image_tag event.image,
+                    alt: event.title,
+                    class: "w-full h-full object-cover" %>
+    <% else %>
+      <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-500">
+        <span class="text-6xl text-white opacity-50">
+          <%= event_category_icon(event.category) %>
+        </span>
+      </div>
+    <% end %>
+
+    <!-- Category Badge -->
+    <div class="absolute top-2 left-2">
+      <span class="px-3 py-1 text-xs font-semibold text-white rounded-full <%= category_badge_class(event.category) %>">
+        <%= event.category&.titleize || 'General' %>
+      </span>
+    </div>
+
+    <!-- Favorite Button -->
+    <button class="absolute top-2 right-2 p-2 bg-white/90 rounded-full hover:bg-white transition"
+            data-event-card-target="favorite"
+            data-action="click->event-card#toggleFavorite">
+      <i class="far fa-heart text-gray-600"></i>
+    </button>
+  </div>
+
+  <!-- Event Content -->
+  <div class="p-4">
+    <!-- Title -->
+    <h3 class="text-xl font-bold mb-2 line-clamp-2">
+      <%= link_to event.title, event_path(event),
+                  data: { turbo_frame: "_top" },
+                  class: "hover:text-blue-600 transition" %>
+    </h3>
+
+    <!-- Date & Time -->
+    <div class="flex items-center text-gray-600 mb-2">
+      <i class="far fa-calendar mr-2"></i>
+      <span class="text-sm"><%= event.formatted_date_range %></span>
+    </div>
+
+    <!-- Location -->
+    <% if event.location_name.present? %>
+      <div class="flex items-center text-gray-600 mb-3">
+        <i class="fas fa-map-marker-alt mr-2"></i>
+        <span class="text-sm truncate"><%= event.location_name %></span>
+      </div>
+    <% end %>
+
+    <!-- Description Preview -->
+    <% if event.description.present? %>
+      <p class="text-gray-700 text-sm mb-3 line-clamp-3" data-description>
+        <%= truncate(event.description, length: 120) %>
+      </p>
+    <% elsif event.ai_summary.present? %>
+      <p class="text-gray-700 text-sm mb-3 line-clamp-3" data-description>
+        <%= truncate(event.ai_summary, length: 120) %>
+      </p>
+    <% end %>
+
+    <!-- Tags -->
+    <% if event.ai_generated_tags.present? && event.ai_generated_tags.any? %>
+      <div class="flex flex-wrap gap-1 mb-3">
+        <% event.ai_generated_tags.take(3).each do |tag| %>
+          <span class="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded-full">
+            #<%= tag %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <!-- Footer -->
+    <div class="flex items-center justify-between pt-3 border-t">
+      <!-- Price -->
+      <div class="text-sm">
+        <% if event.price_range.present? %>
+          <span class="font-semibold text-green-600"><%= event.price_range %></span>
+        <% else %>
+          <span class="font-semibold text-green-600">Free</span>
+        <% end %>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <!-- Share Button -->
+        <button class="p-2 text-gray-600 hover:text-blue-600 transition"
+                data-event-card-target="share"
+                data-action="click->event-card#share"
+                title="Share event">
+          <i class="fas fa-share-alt"></i>
+        </button>
+
+        <!-- View Details -->
+        <%= link_to event_path(event),
+                    data: { turbo_frame: "_top" },
+                    class: "px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition" do %>
+          View Details →
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Distance Badge (if available) -->
+    <% if event.respond_to?(:distance_km) && event.distance_km %>
+      <div class="mt-2 text-xs text-gray-500 text-right">
+        📍 <%= number_to_human(event.distance_km * 1000, units: :distance, precision: 1) %> away
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<% content_for :head do %>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<% end %>

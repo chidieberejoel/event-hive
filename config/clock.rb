@@ -12,6 +12,12 @@ module Clockwork
     Rails.logger.error(error.backtrace.join("\n"))
   end
 
+  configure do |config|
+    config[:tz] = ENV.fetch("CLOCKWORK_TIMEZONE", "UTC")
+    config[:max_threads] = ENV.fetch("CLOCKWORK_MAX_THREADS", "5").to_i
+    config[:logger] = Rails.logger
+  end
+
   # TODO; Move the logic of the Clockwork jobs
   # into separate job Service Objects after developments and testing
   # ie So we can only have "every(1.day, EventSyncJob)", etc in the clock file.

@@ -42,3 +42,6 @@
 
 # Test development docs
 eventhive_documentation.md
+
+/app/assets/builds/*
+!/app/assets/builds/.keep

@@ -1,0 +1,239 @@
+<% content_for :title, "Discover Events Near You" %>
+
+<div class="events-index-container">
+  <!-- Search Header -->
+  <div class="search-header bg-gradient-to-r from-blue-600 to-purple-600 text-white py-12">
+    <div class="container mx-auto px-4">
+      <h1 class="text-4xl font-bold mb-4">Discover Amazing Events</h1>
+      <p class="text-xl mb-8">Find events happening near you, powered by AI</p>
+
+      <!-- Quick Search -->
+      <div class="max-w-2xl mx-auto">
+        <%= form_with url: events_path, method: :get,
+                      data: {
+                        controller: "search",
+                        action: "search:submit@window->search#submitForm",
+                        turbo_frame: "events_results"
+                      },
+                      class: "search-form" do |f| %>
+
+          <div class="flex gap-2">
+            <%= f.text_field :query,
+                             placeholder: "Search events...",
+                             value: params[:query],
+                             data: {
+                               search_target: "locationInput",
+                               action: "input->search#search"
+                             },
+                             class: "flex-1 px-4 py-3 rounded-lg border-none focus:ring-2 focus:ring-white" %>
+
+            <%= button_tag type: "button",
+                           data: { action: "click->search#useCurrentLocation" },
+                           class: "px-6 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition" do %>
+              📍 Use My Location
+            <% end %>
+
+            <%= f.submit "Search", class: "px-8 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition" %>
+          </div>
+
+          <!-- Hidden inputs for geolocation -->
+          <%= f.hidden_field :lat, value: params[:lat] %>
+          <%= f.hidden_field :lng, value: params[:lng] %>
+          <%= f.hidden_field :radius, value: params[:radius] || 25 %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container mx-auto px-4 py-8">
+    <div class="flex gap-6">
+      <!-- Filters Sidebar -->
+      <aside class="w-64 flex-shrink-0">
+        <div class="sticky top-4">
+          <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold mb-4">Filters</h2>
+
+            <%= form_with url: events_path, method: :get,
+                          data: {
+                            controller: "search",
+                            turbo_frame: "events_results"
+                          },
+                          class: "space-y-6" do |f| %>
+
+              <!-- Category Filter -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  Category
+                </label>
+                <%= f.select :category,
+                             options_for_select([
+                                                  ['All Categories', ''],
+                                                  ['Music', 'music'],
+                                                  ['Food & Drink', 'food'],
+                                                  ['Sports', 'sports'],
+                                                  ['Arts & Culture', 'arts'],
+                                                  ['Business', 'business'],
+                                                  ['Technology', 'technology']
+                                                ], params[:category]),
+                             {},
+                             data: {
+                               search_target: "categoryFilter",
+                               action: "change->search#filterByCategory"
+                             },
+                             class: "w-full px-3 py-2 border rounded-lg" %>
+              </div>
+
+              <!-- Date Filter -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  When
+                </label>
+                <%= f.select :time_period,
+                             options_for_select([
+                                                  ['Any Time', ''],
+                                                  ['Today', 'today'],
+                                                  ['Tomorrow', 'tomorrow'],
+                                                  ['This Week', 'this_week'],
+                                                  ['This Weekend', 'this_weekend'],
+                                                  ['Next Week', 'next_week'],
+                                                  ['This Month', 'this_month']
+                                                ], params[:time_period]),
+                             {},
+                             data: {
+                               search_target: "dateFilter",
+                               action: "change->search#filterByDate"
+                             },
+                             class: "w-full px-3 py-2 border rounded-lg" %>
+              </div>
+
+              <!-- Radius Filter -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  Radius: <span data-radius-display><%= params[:radius] || 25 %> km</span>
+                </label>
+                <%= f.range_field :radius,
+                                  min: 1,
+                                  max: 100,
+                                  value: params[:radius] || 25,
+                                  data: { action: "change->search#updateRadius" },
+                                  class: "w-full" %>
+              </div>
+
+              <!-- Sort -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  Sort By
+                </label>
+                <%= f.select :sort_by,
+                             options_for_select([
+                                                  ['Recommended', 'recommended'],
+                                                  ['Date', 'date'],
+                                                  ['Distance', 'distance'],
+                                                  ['Popularity', 'popularity']
+                                                ], params[:sort_by]),
+                             {},
+                             data: { action: "change->search#updateSort" },
+                             class: "w-full px-3 py-2 border rounded-lg" %>
+              </div>
+
+              <!-- Clear Filters -->
+              <button type="button"
+                      data-action="click->search#clearFilters"
+                      class="w-full px-4 py-2 text-sm text-gray-600 hover:text-gray-800 border rounded-lg hover:bg-gray-50 transition">
+                Clear All Filters
+              </button>
+            <% end %>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Results Section -->
+      <div class="flex-1">
+        <!-- Map -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+          <div data-controller="map"
+               data-map-events-value="<%= @events.to_json(only: [:id, :title, :slug], methods: [:coordinates, :formatted_date_range], include: { venue: { only: [:name] } }) %>"
+               data-map-center-lat-value="<%= params[:lat] || 40.7128 %>"
+               data-map-center-lng-value="<%= params[:lng] || -74.0060 %>"
+               data-map-api-key-value="<%= ENV['GOOGLE_MAPS_API_KEY'] %>"
+               class="map-container">
+            <div data-map-target="container" class="w-full h-96"></div>
+          </div>
+        </div>
+
+        <!-- Results List -->
+        <%= turbo_frame_tag "events_results" do %>
+          <div class="results-header flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold">
+              <%= pluralize(@total_count || @events.count, 'event') %> found
+            </h2>
+
+            <% if params[:lat].present? && params[:lng].present? %>
+              <p class="text-sm text-gray-600">
+                📍 Near <span data-location-display><%= "#{params[:lat]}, #{params[:lng]}" %></span>
+              </p>
+            <% end %>
+          </div>
+
+          <% if @events.any? %>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <%= render partial: "events/event_card", collection: @events, as: :event %>
+            </div>
+
+            <!-- Pagination -->
+            <% if @events.respond_to?(:total_pages) %>
+              <div class="mt-8 flex justify-center">
+                <%= paginate @events %>
+              </div>
+            <% else %>
+              <div class="mt-8 text-center text-sm text-gray-600">
+                Showing <%= @events.size %> events
+              </div>
+            <% end %>
+          <% else %>
+            <div class="text-center py-12">
+              <p class="text-2xl text-gray-400 mb-4">No events found</p>
+              <p class="text-gray-600 mb-6">Try adjusting your filters or search criteria</p>
+              <button data-action="click->search#clearFilters"
+                      class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                Clear Filters
+              </button>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+    .line-clamp-3 {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+</style>
