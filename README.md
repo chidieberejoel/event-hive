@@ -1,24 +1,52 @@
-# README
+# EventHive
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Rails-based event discovery platform that aggregates events from multiple sources with AI-powered recommendations and geospatial search.
 
-Things you may want to cover:
+## Features
 
-* Ruby version
+- Multi-source event aggregation (Eventbrite, Meetup)
+- Location-based search with PostGIS
+- AI-powered event categorization and recommendations
+- Interactive maps with Google Maps API
+- Background job processing with Sidekiq
 
-* System dependencies
+## Tech Stack
 
-* Configuration
+- Ruby on Rails 7.2+
+- PostgreSQL with PostGIS
+- Redis & Sidekiq
+- Stimulus & Tailwind CSS
+- OpenAI API
 
-* Database creation
+## Setup
 
-* Database initialization
+1. Install dependencies:
+   ```bash
+   bundle install
+   ```
 
-* How to run the test suite
+2. Set up the database:
+   ```bash
+   rails db:create db:migrate db:seed
+   ```
 
-* Services (job queues, cache servers, search engines, etc.)
+3. Configure environment variables in `.env`:
+   ```
+   EVENTBRITE_API_KEY=your_key
+   MEETUP_API_KEY=your_key
+   OPENAI_API_KEY=your_key
+   GOOGLE_MAPS_API_KEY=your_key
+   ```
 
-* Deployment instructions
+4. Start the server:
+   ```bash
+   rails server
+   ```
 
-* ...
+## Background Jobs
+
+Run Sidekiq for background event syncing:
+```bash
+bundle exec sidekiq
+```
+---
