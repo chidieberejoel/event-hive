@@ -52,7 +52,7 @@ gem "faraday", "~> 2.0"
 gem "faraday-retry"
 
 # OpenAI integration
-gem "ruby-openai", "~> 6.0"
+gem "ruby-openai", "~> 8.3"
 
 # Rate limiting
 gem "rack-attack", "~> 6.0"
