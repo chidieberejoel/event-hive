@@ -30,13 +30,14 @@ A Rails-based event discovery platform that aggregates events from multiple sour
    rails db:create db:migrate db:seed
    ```
 
-3. Configure environment variables in `.env`:
+3. Configure environment variables in `.env` (Also include variables for Postgres and Redis):
    ```
    EVENTBRITE_API_KEY=your_key
    MEETUP_API_KEY=your_key
    OPENAI_API_KEY=your_key
    GOOGLE_MAPS_API_KEY=your_key
    ```
+
 
 4. Start the server:
    ```bash
