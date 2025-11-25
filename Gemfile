@@ -69,7 +69,7 @@ gem "activerecord-postgis-adapter", "~> 10.0"
 gem "kaminari", "~> 1.2"
 
 # Redis connection pooling
-gem "connection_pool", "~> 2.4"
+gem "connection_pool", "~> 2.5"
 
 gem "tailwindcss-ruby", "~> 4.1"
 
