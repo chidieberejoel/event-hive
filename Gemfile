@@ -88,7 +88,7 @@ group :development, :test do
   # Testing framework
   gem "rspec-rails", "~> 6.0"
   gem "factory_bot_rails", "~> 6.0"
-  gem "faker", "~> 3.0"
+  gem "faker", "~> 3.5"
 end
 
 group :development do
